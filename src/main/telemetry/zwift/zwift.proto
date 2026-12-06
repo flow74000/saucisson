@@ -1,0 +1,209 @@
+syntax = "proto3";
+
+package zwift;
+
+message PlayerState {
+  int32 athleteId = 1;
+  optional uint64 worldTime = 2;
+  optional int32 distance = 3;          // mètres parcourus
+  optional int32 roadTime = 4;          // progression sur la route (5000..1005000)
+  optional int32 laps = 5;
+  optional int32 speed = 6;             // mm/h (diviser par 1e6 -> km/h)
+  optional int32 acceleration = 7;
+  optional int32 roadPosition = 8;
+  optional int32 cadenceUHz = 9;        // micro-Hz (rpm = round(cadenceUHz * 6e-5))
+  optional int32 draft = 10;            // économie de draft (W)
+  optional int32 heartrate = 11;        // fréquence cardiaque (bpm)
+  optional int32 power = 12;            // puissance instantanée (W)
+  optional int32 heading = 13;          // microrads
+  optional int32 lean = 14;
+  optional int32 climbing = 15;         // dénivelé cumulé (m)
+  optional int32 time = 16;             // durée écoulée (s)
+  optional int32 animationState = 17;
+  optional uint32 frameHue = 18;
+  optional uint32 flags1 = 19;          // bit 0: powerMeter, bit 1: companionApp, bit 2: forward (!reverse)
+  optional uint32 flags2 = 20;          // bits 0..3: activePowerUp, bits 8..23: roadId
+  optional uint32 progress = 21;
+  optional int64 profileUpdatedAt = 22;
+  optional bool justWatching = 23;      // true pour le compte spectateur Monitor
+  optional int32 mwHours = 24;
+  optional float x = 25;
+  optional float z = 26;                // altitude (cm dans le référentiel monde)
+  optional float y = 27;
+  optional int32 watchingAthleteId = 28;// riderId cible observé par le compte Monitor
+  optional int32 eventSubgroupId = 29;
+  optional int32 sport = 31;
+  optional int32 timeGap = 33;
+  optional float eventDistance = 34;
+  int32 courseId = 35;
+  optional uint32 routeId = 39;
+  optional bool portal = 43;
+}
+
+message WorldAttribute {
+  int32 realm = 2;
+  int32 payloadType = 3;
+  bytes payload = 4;
+  uint64 payloadWorldTime = 5;
+  int32 x = 6;
+  int32 z = 7;
+  int32 y = 8;
+  uint64 expireWorldTime = 9;
+  int32 forAthleteId = 10;
+  int32 radiusFilter = 11;
+  uint64 ts = 14;
+  int32 courseId = 15;
+  bool forceBroadcastInWorldMap = 16;
+}
+
+message PlayerPlacement {
+  int32 athleteId = 1;
+  float distanceCovered = 2;
+  int32 timeGapToLeader = 3;            // ms
+  int32 position = 4;
+}
+
+message EventPositions {
+  int32 position = 1;
+  repeated PlayerPlacement players1 = 2;
+  repeated PlayerPlacement players2 = 3;
+  repeated PlayerPlacement players3 = 4;
+  repeated PlayerPlacement players4 = 5;
+  int32 activeAthleteCount = 6;
+  int32 watchingAthleteId = 7;
+  int32 watchingTimeGapToLeader = 8;    // ms
+  repeated PlayerPlacement players10 = 10;
+}
+
+message UDPServer {
+  int32 realm = 1;
+  int32 courseId = 2;
+  string host = 3;
+  int32 port = 4;                       // 3022 (historique)
+  float xBound = 5;
+  float yBound = 6;
+  float xBoundMin = 7;
+  float yBoundMin = 8;
+  int32 securePort = 9;                 // 3024 (AES-128-GCM)
+}
+
+message UDPServerVODPool {
+  int32 realm = 1;
+  int32 courseId = 2;
+  repeated UDPServer servers = 3;
+  bool useFirstInBounds = 4;
+}
+
+message UDPConfigVOD {
+  repeated UDPServerVODPool pools = 1;
+  int32 port = 2;
+  int64 maxPlayerStateAsOf = 3;
+  int32 watchingAthleteId = 4;
+  float watchingX = 5;
+  float watchingY = 6;
+  int32 securePort = 7;
+  repeated UDPServerVODPool portalPools = 8;
+}
+
+message UDPConfig {
+  repeated UDPServer servers = 1;
+  int32 clientTimeout = 2;
+  int32 reconnectionInterval = 3;
+  int32 maxReconnectAttempts = 4;
+}
+
+message TCPServer {
+  string host = 1;
+  int32 port = 2;
+  int32 realm = 3;
+  int32 courseId = 4;
+  int32 securePort = 5;                 // 3025 (AES-128-GCM)
+}
+
+message TCPConfig {
+  repeated TCPServer servers = 1;
+  bool forceReconnect = 2;
+}
+
+message PartnersUrls {
+  string todaysplanUrl = 1;
+  string trainingpeaksUrl = 2;
+}
+
+message SessionInfo {
+  string relayUrl = 1;
+  PartnersUrls apis = 2;
+  uint64 time = 3;                      // timestamp serveur (secondes)
+  TCPConfig tcpConfig = 4;
+  int32 maxSegmentSubs = 5;
+}
+
+message AnalyticsEventProperty {
+  string key = 1;
+  string value = 2;
+}
+
+message AnalyticsEventProperties {
+  repeated AnalyticsEventProperty entries = 2;
+}
+
+message LoginRequest {
+  AnalyticsEventProperties properties = 1;
+  bytes aesKey = 2;                     // clé AES-128 de session (16 octets)
+  bool useComputedEconomyConfig = 3;
+  bool recomputeEconomyConfig = 4;
+}
+
+message LoginResponse {
+  string sessionId = 1;
+  SessionInfo session = 2;
+  uint32 relaySessionId = 3;
+  uint32 expiration = 4;                // durée de validité (minutes)
+  bytes economyConfig = 5;
+}
+
+message RelaySessionRenewRequest {
+  uint32 relaySessionId = 1;
+  bytes aesKey = 2;
+}
+
+message RelaySessionRenewResponse {
+  uint32 relaySessionId = 1;
+  uint32 expiration = 2;                // minutes
+}
+
+message ServerToClient {
+  int32 realm = 1;
+  int32 athleteId = 2;
+  uint64 worldTime = 3;
+  int32 seqno = 4;
+  int32 ackSeqno = 5;
+  repeated PlayerState playerStates = 8;
+  repeated WorldAttribute worldUpdates = 9;
+  repeated int64 deletedWorldUpdates = 10;
+  int32 athleteCount = 14;
+  int64 latency = 17;
+  int32 msgCount = 18;
+  int32 msg = 19;
+  bool multipleLogins = 20;
+  EventPositions eventPositions = 23;
+  UDPConfig udpConfig = 24;
+  UDPConfigVOD udpConfigVOD = 25;
+  int32 expungeReason = 26;
+  UDPConfigVOD fullUDPConfigVOD = 27;
+  repeated PlayerState blockPlayerStates = 28;
+  TCPConfig tcpConfig = 29;
+}
+
+message ClientToServer {
+  int32 realm = 1;
+  int32 athleteId = 2;
+  optional int64 worldTime = 3;         // optional requis pour sérialiser explicitement 0 au handshake
+  int32 seqno = 4;
+  int32 lastMessageReceived = 5;
+  int64 lastMessageReceivedAt = 6;
+  PlayerState state = 7;
+  bool requestAuxiliaryControllerIpAddress = 11;
+  int64 largestWorldAttributeSequenceNumber = 12;
+  int64 largestWorldAttributeTimestamp = 13;
+}

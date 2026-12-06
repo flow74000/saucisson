@@ -1,0 +1,23 @@
+appId: com.saucisson.zwift
+productName: Saucisson
+directories:
+  output: dist
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - out/renderer/**/*
+extraResources:
+  - from: src/main/telemetry/zwift/zwift.proto
+    to: zwift.proto
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Saucisson
